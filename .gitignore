@@ -1,0 +1,11 @@
+# CLion / JetBrains
+.idea/
+cmake-build-*/
+
+# C++ build artifacts
+*.o
+*.out
+*.exe
+
+# macOS
+.DS_Store

@@ -1,0 +1,38 @@
+# Secure Messaging Protocol (Client - Client)
+## Authored by Thomas Wallace
+
+---
+Educational C++ implementation of a secure one-to-one messaging protocol inspired by the Double Ratchet algorithm used in modern secure messengers like signal.
+
+The goal of this project is to explore the design and implementation of secure messaging protocols, with a focus on forward secrecy and post-compromise security.
+
+---
+
+## Scope
+
+- One-to-one client messaging
+- Online only (no offline message storage)
+- No identity authentication (yet)
+- Focus: forward secrecy + post-compromise security
+- Cryptography primitives implemented via libraries (no custom primitives)
+
+## Objectives
+
+- Implement a basic client-to-client messaging protocol in C++
+- Explore Diffie–Hellman key exchange
+- Implement symmetric and Diffie–Hellman ratcheting
+- Understand state management in secure protocols
+- Practice safe cryptographic engineering (library-based primitives)
+
+---
+
+## High-Level Design
+
+At a high level, the protocol consists of:
+
+- A client abstraction responsible for sending and receiving messages
+- A session state containing ratchet keys and counters
+- Message headers carrying protocol metadata
+- Cryptographic primitives used for key exchange, key derivation, and authenticated encryption
+
+The design intentionally separates protocol logic from cryptographic primitives to allow incremental development and testing.
