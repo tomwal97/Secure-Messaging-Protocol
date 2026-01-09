@@ -15,6 +15,7 @@ The goal of this project is to explore the design and implementation of secure m
 - No identity authentication (yet)
 - Focus: forward secrecy + post-compromise security
 - Cryptography primitives implemented via libraries (no custom primitives)
+- 2 Components: Diffie-Hellman Key exchange demonstration, and then a mini signal simulator.
 
 ## Objectives
 

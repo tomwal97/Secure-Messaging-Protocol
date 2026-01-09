@@ -9,20 +9,46 @@
 
 // FUNCTION DECLARATIONS ONLY, DEFINITIONS GO in .cpp file
 
+
+#include <sodium.h>  // optional if you use sodium functions
+
 namespace CryptoUtils {
-    // placeholder for generating a key pair
-    std::pair<std::string, std::string> generateKeyPair();
 
-    // placeholder for computing shared secret
-    std::string computeSharedSecret(const std::string &privateKey, const std::string &publicKey);
+    void diffieHellmanDemo();
 
-    // placeholder for encrypting a message
-    std::string encrypt(const std::string &message, const std::string &key);
+    class DiffieHellman {
 
-    // placeholder for decrypting a message
-    std::string decrypt(const std::string &cipherText, const std::string &key);
+    private:
+        uint64_t MODULUS;
+        uint64_t BASE;
+        uint64_t privateKey;
+        uint64_t publicKey;
+        uint64_t sharedSecret;
 
-};
+    public:
+        // Constructor
+        DiffieHellman(uint64_t p, uint64_t g);
+
+        // Core functions
+        long long power(long long a, long long b, long long P);
+        uint64_t modExp(uint64_t base, uint64_t exponent, uint64_t modulus) const;
+        void generateKeyPair();
+        uint64_t computeSharedSecret(uint64_t otherPublicKey) const;
+
+
+        // Encryption and decryption using ChaCha20
+        std::string encrypt(const std::string &message, const std::string &key);
+        std::string decrypt(const std::string &cipherText, const std::string &key);
+
+        // GETTERS
+        uint64_t getPublicKey() const;
+
+        std::string explainPublicKey() const;
+        std::string explainSharedSecret(uint64_t otherPublicKey) const;
+    };
+
+} // namespace CryptoUtils
+
 
 
 
