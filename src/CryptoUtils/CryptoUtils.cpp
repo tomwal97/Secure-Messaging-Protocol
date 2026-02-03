@@ -23,7 +23,7 @@ namespace CryptoUtils {
     long long DiffieHellman::power(long long a, long long b, long long P) {
         if (b == 1)
             return a;
-        return static_cast<long long>(std::pow(a, b)) % P;
+        return static_cast<long long>(std::pow(a, b)) % P; // static cast performs compile time conversion, convert to given type if allowed basically
     }
 
     // modular exponentiation
@@ -42,7 +42,7 @@ namespace CryptoUtils {
     // generate key pair
     void DiffieHellman::generateKeyPair() {
         // random number less than modulus for privateKey using libsodium randombytes
-        privateKey = randombytes_uniform(MODULUS - 1) + 1;
+        privateKey = randombytes_uniform(MODULUS - 1) + 1; // random bytes uniform is an unpredictable value between 0 and and upper bound
         publicKey = modExp(BASE, privateKey, MODULUS);
     }
 
@@ -60,20 +60,21 @@ namespace CryptoUtils {
         if (sodium_init() < 0)
             throw std::runtime_error("libsodium init failed");
 
-        if (key.size() != crypto_stream_chacha20_KEYBYTES)
+        if (key.size() != crypto_stream_chacha20_KEYBYTES) // 256 bit or 32 bytes required (should be insured when created)
             throw std::runtime_error("Key must be 32 bytes");
 
-        std::string ciphertext(message.size(), '\0');
+        std::string ciphertext(message.size(), '\0'); // allocate space for encrypted output
 
         // random nonce using libsodium (proper handling important, initially was set to a constant vlaue which was bad)
         unsigned char nonce[crypto_stream_chacha20_NONCEBYTES];
         randombytes_buf(nonce, sizeof nonce); // random nonce!
 
+        // essentially ciphertext = message XOR ChaCHa20 (key, nonce)
         crypto_stream_chacha20_xor(
             reinterpret_cast<unsigned char*>(&ciphertext[0]), reinterpret_cast<const unsigned char*>(message.data()), message.size(), nonce, reinterpret_cast<const unsigned char*>(key.data())
         );
-
-        return std::string(reinterpret_cast<char*>(nonce), sizeof nonce) + ciphertext;
+        // this builds [nonce bytes][ciphertext bytes] so decrypt function can first read noncebytes then use said nonce to decrypt the rest
+        return std::string(reinterpret_cast<char*>(nonce), sizeof nonce) + ciphertext; // reinterpret cast is used because c++ doesnt allow implicit conversion from char pointer to unsigned char pointer
     }
 
     // decrypt
