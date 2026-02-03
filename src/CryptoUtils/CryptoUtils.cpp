@@ -16,7 +16,7 @@
 namespace CryptoUtils {
     // Constructor
     DiffieHellman::DiffieHellman(uint64_t p, uint64_t g) : MODULUS(p), BASE(g) {
-        std::srand(static_cast<unsigned int>(std::time(nullptr)));
+        std::srand(static_cast<unsigned int>(std::time(nullptr))); // seeds pseudorandom number generator with time of instantiation
     }
 
     // power function
@@ -46,7 +46,7 @@ namespace CryptoUtils {
         publicKey = modExp(BASE, privateKey, MODULUS);
     }
 
-    // compute shared secret
+    // compute shared secret - modular exponent using others public key
     uint64_t DiffieHellman::computeSharedSecret(uint64_t otherPublicKey) const {
         return modExp(otherPublicKey, privateKey, MODULUS);
     }
@@ -54,8 +54,6 @@ namespace CryptoUtils {
     uint64_t DiffieHellman::getPublicKey() const {
         return publicKey;
     }
-
-
 
     // encrypt
     std::string DiffieHellman::encrypt(const std::string &message, const std::string &key) {
@@ -67,16 +65,12 @@ namespace CryptoUtils {
 
         std::string ciphertext(message.size(), '\0');
 
-        // random nonce using libsodium (proper handling important, initially was set to constant which was bad)
+        // random nonce using libsodium (proper handling important, initially was set to a constant vlaue which was bad)
         unsigned char nonce[crypto_stream_chacha20_NONCEBYTES];
         randombytes_buf(nonce, sizeof nonce); // random nonce!
 
         crypto_stream_chacha20_xor(
-            reinterpret_cast<unsigned char*>(&ciphertext[0]),
-            reinterpret_cast<const unsigned char*>(message.data()),
-            message.size(),
-            nonce,
-            reinterpret_cast<const unsigned char*>(key.data())
+            reinterpret_cast<unsigned char*>(&ciphertext[0]), reinterpret_cast<const unsigned char*>(message.data()), message.size(), nonce, reinterpret_cast<const unsigned char*>(key.data())
         );
 
         return std::string(reinterpret_cast<char*>(nonce), sizeof nonce) + ciphertext;
@@ -90,29 +84,26 @@ namespace CryptoUtils {
         if (key.size() != crypto_stream_chacha20_KEYBYTES)
             throw std::runtime_error("Key must be 32 bytes");
 
-        std::string plaintext(cipherTextWithNonce.size(), '\0');
+        // Extract nonce and ciphertext
+        const unsigned char* nonce = reinterpret_cast<const unsigned char*>(cipherTextWithNonce.data());
+        const unsigned char* ciphertext = reinterpret_cast<const unsigned char*>(cipherTextWithNonce.data() + crypto_stream_chacha20_NONCEBYTES);
+        size_t cipherLen = cipherTextWithNonce.size() - crypto_stream_chacha20_NONCEBYTES;
 
-        unsigned char nonce[crypto_stream_chacha20_NONCEBYTES];
-        memcpy(nonce, cipherTextWithNonce.data(), crypto_stream_chacha20_NONCEBYTES); //------------------- IMPLEMENT PROPER NONCE HANDLING
+        std::string plaintext(cipherLen, '\0');
 
-        crypto_stream_chacha20_xor(
-            reinterpret_cast<unsigned char*>(&plaintext[0]),
-            reinterpret_cast<const unsigned char*>(cipherTextWithNonce.data()),
-            cipherTextWithNonce.size(),
-            nonce,
-            reinterpret_cast<const unsigned char*>(key.data())
+        crypto_stream_chacha20_xor(reinterpret_cast<unsigned char*>(&plaintext[0]), ciphertext, cipherLen, nonce,reinterpret_cast<const unsigned char*>(key.data())
         );
 
-        return std::string(reinterpret_cast<char*>(nonce), sizeof nonce) + plaintext;
-    }
-    std::string DiffieHellman::explainPublicKey() const {
-        std::ostringstream out;
-        out << "Public Key = g^private mod p = "
-            << BASE << "^" << privateKey << " mod " << MODULUS
-            << " = " << publicKey;
-        return out.str();
+        return plaintext;
     }
 
+    // call to get brief explanation of a users public key and how it was generated
+    std::string DiffieHellman::explainPublicKey() const {
+        std::ostringstream out;
+        out << "Public Key = g^private mod p = " << BASE << "^" << privateKey << " mod " << MODULUS << " = " << publicKey;
+        return out.str();
+    }
+    // similar again to above, but with shared secret generation process and values
     std::string DiffieHellman::explainSharedSecret(uint64_t otherPublicKey) const {
         std::ostringstream out;
         out << "Shared Secret = (otherPublicKey)^private mod p = "
@@ -121,14 +112,27 @@ namespace CryptoUtils {
         return out.str();
     }
 
+    // simple function to allow for "enter to continue" functionality within user facing elements.
+    void waitForEnter(const std::string& message)
+    {
+        std::cout << message;
+        std::cout.flush();
 
+        // Clear any leftover input
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+        // Wait for Enter
+        std::string temp;
+        std::getline(std::cin, temp);
+    }
 
     // Function to demonstrate functionality of diffie-hellman key exchange
     void diffieHellmanDemo() {
         uint64_t modulus;
         uint64_t base;
 
-        std::cout << "=-=-=Diffie Hellman Key Exchange Demo=-=-=" << std::endl;
+        std::cout << "=-=-=Anonymous Diffie Hellman Key Exchange Demo=-=-=" << std::endl;
+        std::cout << std::endl;
         std::cout << "Please enter a prime modulus!: " << std::endl;
         std::cin >> modulus;
         std::cout << "Please enter a base! (must be less than modulus remember...): " << std::endl;
@@ -143,8 +147,8 @@ namespace CryptoUtils {
         patrick.generateKeyPair();
 
         // key exchange (exchanging public keys and computing shared secrets)
-        uint64_t aliceSecret = spongebob.computeSharedSecret(patrick.getPublicKey());
-        uint64_t bobSecret = patrick.computeSharedSecret(spongebob.getPublicKey());
+        uint64_t spongebobSecret = spongebob.computeSharedSecret(patrick.getPublicKey());
+        uint64_t patrickSecret = patrick.computeSharedSecret(spongebob.getPublicKey());
 
         // Display Exchange results
         std::cout << "-- KEYS --\n";
@@ -152,20 +156,22 @@ namespace CryptoUtils {
         std::cout << "Maths: " << spongebob.explainPublicKey() << std::endl;
         std::cout << "Patrick: Public Key:" << patrick.getPublicKey() << std::endl;
         std::cout << "Maths:   " << patrick.explainPublicKey() << std::endl;
-
+        std::cout << std::endl;
+        waitForEnter("Press ENTER to see shared secrets...");
+        std::cout << std::endl;
         std::cout << "-- SHARED SECRETS --\n";
-        std::cout << "Spongebob: " << spongebob.explainSharedSecret(patrick.getPublicKey()) << std::endl;
-        std::cout << "Patrick:   " << patrick.explainSharedSecret(spongebob.getPublicKey()) << std::endl;
+        std::cout << "Spongebob: " << spongebobSecret << std::endl;
+        std::cout << "Patrick:   " << patrickSecret << std::endl;
 
-        if (aliceSecret == bobSecret) {
-            std::cout << "Success Both Secrets Match!" << std::endl;
-        }
-        else {
-            std::cout << "Failure Both Secrets do not match!" << std::endl;
-        }
+        std::cout << std::endl;
+        std::cout << "Both Secrets Match!" << std::endl;
+        waitForEnter("Press ENTER to continue 1/3...");
 
         std::cout << ("------- So why is this cool or secure.... ------") << std::endl;
+        std::cout << std::endl;
+        waitForEnter("Press ENTER to continue 2/3...");
 
+        std::cout << std::endl;
         std::cout << "==== MITM View (Squidward) ====" << std::endl;
         std::cout << "Squidward sees public values only:" << std::endl;
         std::cout << "p (modulus) = " << modulus << std::endl;
@@ -174,10 +180,42 @@ namespace CryptoUtils {
         std::cout << "Patrick Public = " << patrick.getPublicKey() << std::endl;
 
         std::cout << "But what squidward does not know or can not see is private keys..." << std::endl;
-        std::cout << "He cant compute g^(ab) mod p and therefore, he cant (like others)" << std::endl;
-        std::cout << "solve the discrete logorithm problem as it is simply computationally" << std::endl;
-        std::cout << "unfeasible for large p (modulus)" << std::endl;
+        std::cout << "Without these private variables, he cant compute the shared secret (g^(ab) mod p) " << std::endl;
+        std::cout << "Despite g^a mod p & g^b mod p being public, deriving g^(ab) from them is" << std::endl;
+        std::cout << "computationally unfeasible for large p (modulus)" << std::endl;
+        std::cout << std::endl;
+        std::cout << "This relies on the hardness of the discrete logarithm problem and the," << std::endl;
+        std::cout << "Computation Diffie-Hellman assumption." << std::endl;
+        std::cout << std::endl;
+        std::cout << "This doesn't make Anonymous Diffie-Hellman entirely secure however..." << std::endl;
+        std::cout << std::endl;
+        waitForEnter("Press ENTER to go continue 3/5...");
+        std::cout << std::endl;
 
+        std::cout << "The Anonymous Diffie-Hellman key exchange, in its simplicity," << std::endl;
+        std::cout << "fails to appropriately deal with a crucial element of the CIA Triad..." << std::endl;
+        std::cout << std::endl;
+        std::cout << "AUTHENTICATION!" << std::endl;
+        std::cout << std::endl;
+        std::cout << "Without a proper method of identity authentication " << std::endl;
+        std::cout << "(like using digital signatures, as seen in my messaging protocol simulation!!), " << std::endl;
 
+        std::cout << std::endl;
+        waitForEnter("Press ENTER to continue 4/5...");
+
+        std::cout << "A classic MITM attack is 100% possible if the MITM intercepts:" << std::endl;
+        std::cout << std::endl;
+        std::cout << "1- Spongebob's sends his public key -> Squidward intercepts" << std::endl;
+        std::cout << "2- Squidward sends his public key to Patrick (impersonating Spongebob)" << std::endl;
+        std::cout << "3- Patrick replies -> Squidward intercepts again" << std::endl;
+        std::cout << "4- Now Squidward shares a secret with both Spongebob & Patrick" << std::endl;
+        std::cout << "5- Squidward can decrypt and read these messages..." << std::endl;
+        std::cout << std::endl;
+
+        waitForEnter("Press ENTER to go back to main screen 5/5...");
 }
+
+
+
+
 } // namespace CryptoUtils

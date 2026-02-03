@@ -13,9 +13,15 @@ The goal of this project is to explore the design and implementation of secure m
 - One-to-one client messaging
 - Online only (no offline message storage)
 - No identity authentication (yet)
-- Focus: forward secrecy + post-compromise security
 - Cryptography primitives implemented via libraries (no custom primitives)
 - 2 Components: Diffie-Hellman Key exchange demonstration, and then a mini signal simulator.
+- 
+## Change in Scope
+
+Due to time and ability limitations, the scope of the project needs to be limited down.
+- For now, it contains a complete modular arithmetic anonymous diffie hellman key exchange demonstration and message sim.
+- In not so distant future, it will include an authenticated diffie hellman using elliptic curve cryptography.
+- And eventually a final goal would be to include a double ratchet algorithm that uses the above key exchange method.
 
 ## Objectives
 
@@ -31,9 +37,7 @@ The goal of this project is to explore the design and implementation of secure m
 
 At a high level, the protocol consists of:
 
-- A client abstraction responsible for sending and receiving messages
-- A session state containing ratchet keys and counters
+- A server simulation responsible for sending and receiving messages
 - Message headers carrying protocol metadata
 - Cryptographic primitives used for key exchange, key derivation, and authenticated encryption
 
-The design intentionally separates protocol logic from cryptographic primitives to allow incremental development and testing.

@@ -15,6 +15,7 @@
 namespace CryptoUtils {
 
     void diffieHellmanDemo();
+    void waitForEnter(const std::string& message = "Press ENTER to continue...");
 
     class DiffieHellman {
 
@@ -45,7 +46,12 @@ namespace CryptoUtils {
 
         std::string explainPublicKey() const;
         std::string explainSharedSecret(uint64_t otherPublicKey) const;
+
+
     };
+
+
+
 
 } // namespace CryptoUtils
 
